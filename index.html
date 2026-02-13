@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pep Premium League</title>
+
+<style>
+body{font-family:Arial;background:#f4f6f9;margin:0;padding:10px;}
+h1{text-align:center;background:#1976d2;color:white;padding:12px;border-radius:8px;}
+
+.week{
+background:white;margin:15px 0;padding:10px;border-radius:8px;
+box-shadow:0 4px 8px rgba(0,0,0,0.1);
+}
+
+.week h3{
+margin:5px 0 10px 0;
+color:#1976d2;
+}
+
+.match{
+display:flex;
+justify-content:space-between;
+align-items:center;
+padding:8px 0;
+border-bottom:1px solid #eee;
+font-weight:bold;
+flex-wrap:wrap;
+}
+
+.team{display:flex;align-items:center;gap:6px;}
+.logo{width:22px;height:22px;}
+
+.sporting-circle{
+width:22px;height:22px;border-radius:50%;
+background:linear-gradient(to right,green 50%,white 50%);
+border:1px solid #333;
+}
+
+.score{color:#1976d2;font-weight:bold;}
+.completed{color:green;font-size:12px;}
+
+.admin-box{
+background:white;padding:10px;margin:10px 0;border-radius:8px;
+box-shadow:0 4px 8px rgba(0,0,0,0.1);
+}
+
+input,select,button{padding:6px;margin:4px 0;}
+button{background:#1976d2;color:white;border:none;border-radius:5px;}
+button:hover{background:#0d47a1;}
+</style>
+</head>
+<body>
+
+<h1>Pep Premium League 2K26 Elite</h1>
+
+<div class="admin-box">
+<h3>Admin Login</h3>
+<input type="password" id="password" placeholder="Password">
+<button onclick="login()">Login</button>
+
+<div id="adminPanel" style="display:none;">
+<h3>Update Match Result</h3>
+<select id="matchSelect"></select><br>
+<input type="number" id="homeGoals" placeholder="Home Goals">
+<input type="number" id="awayGoals" placeholder="Away Goals"><br>
+<button onclick="updateMatch()">Update Result</button>
+</div>
+</div>
+
+<div id="fixtures"></div>
+
+<script>
+
+const adminPass="admin123";
+let isAdmin=false;
+
+const teams=[
+"Chelsea","Man City","Arsenal","Man United","Liverpool",
+"Tottenham","PSG","Real Madrid","Sporting CP",
+"Newcastle","FC Barcelona"
+];
+
+const logos={
+"Chelsea":"https://upload.wikimedia.org/wikipedia/en/c/cc/Chelsea_FC.svg",
+"Man City":"https://upload.wikimedia.org/wikipedia/en/e/eb/Manchester_City_FC_badge.svg",
+"Arsenal":"https://upload.wikimedia.org/wikipedia/en/5/53/Arsenal_FC.svg",
+"Man United":"https://upload.wikimedia.org/wikipedia/en/7/7a/Manchester_United_FC_crest.svg",
+"Liverpool":"https://upload.wikimedia.org/wikipedia/en/0/0c/Liverpool_FC.svg",
+"Tottenham":"https://upload.wikimedia.org/wikipedia/en/b/b4/Tottenham_Hotspur.svg",
+"PSG":"https://upload.wikimedia.org/wikipedia/en/a/a7/Paris_Saint-Germain_F.C..svg",
+"Real Madrid":"https://upload.wikimedia.org/wikipedia/en/5/56/Real_Madrid_CF.svg",
+"Newcastle":"https://upload.wikimedia.org/wikipedia/en/5/56/Newcastle_United_Logo.svg",
+"FC Barcelona":"https://upload.wikimedia.org/wikipedia/en/4/47/FC_Barcelona_%28crest%29.svg"
+};
+
+function getLogo(team){
+if(team==="Sporting CP"){
+return `<div class="sporting-circle"></div>`;
+}
+return `<img src="${logos[team]}" class="logo">`;
+}
+
+// Generate Round Robin with Matchweek
+let teamList=[...teams];
+if(teamList.length%2!==0) teamList.push("BYE");
+
+const rounds=teamList.length-1; // 11 rounds
+const half=teamList.length/2;
+
+let firstLeg=[];
+
+for(let r=0;r<rounds;r++){
+let week=[];
+for(let i=0;i<half;i++){
+let home=teamList[i];
+let away=teamList[teamList.length-1-i];
+if(home!=="BYE"&&away!=="BYE"){
+week.push({home,away,homeGoals:null,awayGoals:null});
+}
+}
+firstLeg.push(week);
+teamList.splice(1,0,teamList.pop());
+}
+
+// second leg
+let secondLeg=firstLeg.map(week =>
+week.map(match=>({
+home:match.away,
+away:match.home,
+homeGoals:null,
+awayGoals:null
+}))
+);
+
+let allWeeks=[...firstLeg,...secondLeg]; // 22 weeks
+
+function renderFixtures(){
+let container=document.getElementById("fixtures");
+container.innerHTML="";
+
+allWeeks.forEach((week,index)=>{
+let div=document.createElement("div");
+div.className="week";
+div.innerHTML=`<h3>Matchweek ${index+1}</h3>`;
+
+week.forEach((match,wIndex)=>{
+let scoreDisplay="vs";
+let status="";
+if(match.homeGoals!==null){
+scoreDisplay=`<span class="score">${match.homeGoals} - ${match.awayGoals}</span>`;
+status=`<div class="completed">Completed</div>`;
+}
+
+div.innerHTML+=`
+<div class="match">
+<div class="team">${getLogo(match.home)} ${match.home}</div>
+${scoreDisplay}
+<div class="team">${match.away} ${getLogo(match.away)}</div>
+</div>
+${status}
+`;
+});
+
+container.appendChild(div);
+});
+}
+
+function login(){
+if(document.getElementById("password").value===adminPass){
+isAdmin=true;
+document.getElementById("adminPanel").style.display="block";
+loadMatchSelect();
+alert("Admin Logged In ✅");
+}else{
+alert("Wrong Password ❌");
+}
+}
+
+function loadMatchSelect(){
+let select=document.getElementById("matchSelect");
+select.innerHTML="";
+allWeeks.forEach((week,wIndex)=>{
+week.forEach((m,mIndex)=>{
+if(m.homeGoals===null){
+select.innerHTML+=`
+<option value="${wIndex}-${mIndex}">
+Week ${wIndex+1} - ${m.home} vs ${m.away}
+</option>`;
+}
+});
+});
+}
+
+function updateMatch(){
+let value=document.getElementById("matchSelect").value;
+let hg=document.getElementById("homeGoals").value;
+let ag=document.getElementById("awayGoals").value;
+
+if(hg===""||ag===""){ alert("Enter goals ❌"); return; }
+
+let [w,m]=value.split("-");
+allWeeks[w][m].homeGoals=parseInt(hg);
+allWeeks[w][m].awayGoals=parseInt(ag);
+
+renderFixtures();
+loadMatchSelect();
+}
+
+renderFixtures();
+
+</script>
+</body>
+</html>
